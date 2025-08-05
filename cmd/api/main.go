@@ -4,6 +4,8 @@ import (
 	"context"
 	"gotodo/internal/config"
 	"gotodo/internal/database"
+	"gotodo/internal/middleware"
+	"gotodo/internal/routes"
 	"log"
 
 	"github.com/gin-gonic/gin"
@@ -24,16 +26,22 @@ func main() {
 	db := client.Database(cfg.MongoDB)
 	log.Println("✅ Connected to MongoDB!")
 
-	// Setup routes
-	router := gin.Default()
+	// Setup Gin
+	router := gin.New()
+	router.Use(gin.Recovery())
+	router.Use(middleware.Logger())
+	router.Use(middleware.CORS())
 
+	// Health check
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{
-			"status":      "ok",
-			"database":    "connected",
-			"collections": db.Name(),
+			"status":   "ok",
+			"database": "connected",
 		})
 	})
+
+	// Register all routes
+	routes.RegisterRoutes(router, db)
 
 	log.Printf("🚀 Server starting on port %s...", cfg.Port)
 	router.Run(":" + cfg.Port)
